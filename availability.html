@@ -34,6 +34,12 @@ td.c.open{background:#fff;color:#222}
 td.c.closed{background:#d9f2d4;color:transparent}
 td.c.blk{background:repeating-linear-gradient(45deg,#e4e4e4,#e4e4e4 6px,#f2f2f2 6px,#f2f2f2 12px);color:#777;cursor:not-allowed;font-size:12px}
 td.c.bad{background:#fbd0d0;color:#a01818;outline:2px solid #d33;outline-offset:-2px}
+#pk{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+#pk .box{background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#pk .nums{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+#pk .nums button{flex:1;min-width:48px;padding:12px 0;border-radius:12px;border:2px solid #ddd;background:#fff;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+#pk .nums button.cur{border-color:#d94a1e;background:#fff0ea;color:#d94a1e}
+#pk .nums button:disabled{opacity:.35;cursor:not-allowed}
 td.c.lock{background:#fff4d6;color:#8a5a00;cursor:not-allowed;outline:2px solid #f0b429;outline-offset:-2px}
 td.c.chg{box-shadow:inset 0 0 0 3px #fb5f3b}
 td.c:hover{filter:brightness(.94)}
@@ -210,6 +216,10 @@ function render() {
   countDirty();
   var canSave = (S.dirty || !S.on) && !S.busy;
   h += '<div class="bar"><div class="grow">' + (S.dirty ? S.dirty + ' change(s) not saved yet 项改动未保存' : S.on ? 'No unsaved changes 没有未保存的改动' : 'Review, then press Save to switch on 检查后按保存启用') + '</div><button class="btn sec2" id="reset"' + (S.dirty && !S.busy ? '' : ' disabled') + '>Undo 撤销</button><button class="btn pri" id="save"' + (canSave ? '' : ' disabled') + '>' + (S.busy ? 'Saving...' : 'Save 保存') + '</button></div>';
+  if (S.pick) {
+    var pk = S.pick, pb = bkd(pk.svc, pk.k, pk.l), pc = capOf(pk.svc, pk.k, pk.l);
+    h += '<div id="pk"><div class="box"><h2 style="margin:0 0 4px">Parents allowed 可接家长数</h2><div class="hint" style="margin:0">' + esc(NAMES[pk.svc]) + '<br>' + esc(pk.k) + ' &middot; ' + esc(pk.l) + '<br>Booked now 已预约: ' + pb + ' &middot; Allowed now 目前上限: ' + pc + '</div><div class="nums">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-pickn="' + n + '"' + (n === pc ? ' class="cur"' : '') + (n < pb ? ' disabled' : '') + '>' + n + '</button>'; }).join('') + '</div><div class="hint" style="margin:0 0 10px">Cannot be fewer than the parents already booked. 不能少于已预约的家长数。</div><button id="pkx" class="btn sec2" style="width:100%">Cancel 取消</button></div></div>';
+  }
   var keep = document.querySelector('.gridbox'), sl = keep ? keep.scrollLeft : 0, stp = keep ? keep.scrollTop : 0;
   app.innerHTML = h;
   var nb = document.querySelector('.gridbox'); if (nb) { nb.scrollLeft = sl; nb.scrollTop = stp; }
@@ -253,10 +263,17 @@ function load() {
 document.addEventListener('change', function (e) { if (e.target.id === 'capsel') { S.cap = +e.target.value; } if (e.target.id === 'leadsel') { S.leadSel = +e.target.value; S.leadMsg = ''; render(); } });
 document.addEventListener('click', function (e) {
   var t = e.target;
-  var td = t.closest && t.closest('td.c'); if (td && S.authed) { toggleCell(S.svc, td.dataset.k, td.dataset.l); render(); return; }
+  var td = t.closest && t.closest('td.c');
+  if (td && S.authed && (td.classList.contains('lock') || td.classList.contains('bad')) && capOf(S.svc, td.dataset.k, td.dataset.l) > 0) {   // a time that already has bookings (yellow) or a clash (red): pick the number of parents
+    if (S.svc === 'BT') { setMsg('Brain Test Report only is always 1 parent per time. 只领取报告固定1位家长。'); render(); return; }
+    S.pick = { svc: S.svc, k: td.dataset.k, l: td.dataset.l }; render(); return;
+  }
+  if (td && S.authed) { toggleCell(S.svc, td.dataset.k, td.dataset.l); render(); return; }
   var th = t.closest && t.closest('th[data-day]'); if (th && S.authed) { toggleDay(S.svc, th.dataset.day); render(); return; }
   var el = t.closest && t.closest('button'); if (!el) return;
   if (el.id === 'login') { PIN = document.getElementById('pin').value; load(); }
+  else if (el.id === 'pkx') { S.pick = null; render(); }
+  else if (el.dataset.pickn) { var pn = +el.dataset.pickn, pp = S.pick; S.pick = null; if (pp && pn >= bkd(pp.svc, pp.k, pp.l)) { S.st[pp.svc][key(pp.k, pp.l)] = pn; setMsg(); } render(); }
   else if (el.id === 'moremon') { S.moreMon++; render(); }
   else if (el.id === 'leadsave') {
     api({ action: 'staff_lead', hours: S.leadSel }, function (j) {
