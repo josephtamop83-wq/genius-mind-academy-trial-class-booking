@@ -65,7 +65,7 @@ var app = document.getElementById('app');
 var NAMES = { TCBT: 'Trial Class + Brain Test Report 试课+领取报告', TC: 'Trial Class only 只试课', BT: 'Brain Test Report only 只领取报告' };
 var T3 = ['TCBT', 'TC', 'BT'];
 var ERR = { auth: 'Wrong password.', locked: 'Too many wrong passwords. Try again in 5 minutes.', disabled: 'Teacher password is not turned on yet.' };
-var S = { lead: 0, leadSel: 0, leadMsg: '', authed: false, busy: false, err: '', msg: '', svc: 'TCBT', on: false, st: { TCBT: {}, TC: {}, BT: {} }, sv: { TCBT: {}, TC: {}, BT: {} }, extra: [], booked: { TCBT: {}, TC: {}, BT: {} }, cap: 1, month: '', moreMon: 0, dirty: 0, loaded: false };
+var S = { lead: 0, leadSel: 0, leadE: 0, leadESel: 0, leadMsg: '', authed: false, busy: false, err: '', msg: '', svc: 'TCBT', on: false, st: { TCBT: {}, TC: {}, BT: {} }, sv: { TCBT: {}, TC: {}, BT: {} }, extra: [], booked: { TCBT: {}, TC: {}, BT: {} }, cap: 1, month: '', moreMon: 0, dirty: 0, loaded: false };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function api(body, cb) {
   body.pin = PIN;
@@ -178,7 +178,13 @@ function render() {
     app.innerHTML = h; if (had) { var ni = document.getElementById('pin'); ni.focus(); try { ni.setSelectionRange(val.length, val.length); } catch (x) {} } return;
   }
   var svc = S.svc, red = clashes();
-  h += '<div class="card"><h2>Booking cut-off 预约截止时间</h2><p class="hint">Parents cannot make a new booking, or change a booking, when the time is less than this many hours away. Teachers can still book for parents. 距离开课不足这个小时数，家长就不能新订，也不能改期；老师仍可代订。</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="leadsel">' + [[0, 'Off 不限制'], [6, '6 hours 6小时'], [12, '12 hours 12小时'], [24, '24 hours 24小时'], [48, '48 hours 48小时']].map(function (o) { return '<option value="' + o[0] + '"' + (S.leadSel === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><button id="leadsave" class="btn"' + (S.leadSel === S.lead ? ' disabled' : '') + '>Save cut-off 保存</button><span class="hint" style="margin:0">Now 目前: ' + (S.lead ? S.lead + ' hours 小时' : 'Off 不限制') + '</span></div>' + (S.leadMsg ? '<div class="okm">' + esc(S.leadMsg) + '</div>' : '') + '</div>';
+  var LO = [[0, 'Off 不限制'], [6, '6 hours 6小时'], [12, '12 hours 12小时'], [24, '24 hours 24小时'], [48, '48 hours 48小时']];
+  var lsel = function (id, cur) { return '<select id="' + id + '">' + LO.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+  var lnow = function (n) { return n ? n + ' hours 小时' : 'Off 不限制'; };
+  h += '<div class="card"><h2>Booking cut-off 预约截止时间</h2><p class="hint">Two separate settings. Teachers can still book and change for parents. 两个独立的设定。老师仍可代家长预约和修改。</p>'
+    + '<label>(A) New booking 新预约</label><p class="hint" style="margin:0 0 6px">Parents cannot pick a time that is less than this many hours away (also for the new time when they change a booking). 距离开课不足这个小时数，家长不能选这个时段（改期时选的新时段也一样）。</p>' + lsel('leadsel', S.leadSel) + '<div class="hint" style="margin:4px 0 12px">Now 目前: ' + lnow(S.lead) + '</div>'
+    + '<label>(B) Change / edit an existing booking 修改已有预约</label><p class="hint" style="margin:0 0 6px">Parents cannot change or move a booking that they already have when its current time is less than this many hours away. 已有的预约，距离开课不足这个小时数，家长就不能再改期或修改。</p>' + lsel('leadesel', S.leadESel) + '<div class="hint" style="margin:4px 0 12px">Now 目前: ' + lnow(S.leadE) + '</div>'
+    + '<button id="leadsave" class="btn"' + (S.leadSel === S.lead && S.leadESel === S.leadE ? ' disabled' : '') + '>Save cut-off 保存</button>' + (S.leadMsg ? '<div class="okm">' + esc(S.leadMsg) + '</div>' : '') + '</div>';
   h += '<div class="card"><h2>Open dates &amp; times 开放日期与时段</h2><p class="hint">Tap a box to open or close one time. Tap a date at the top to open or close the whole day. Parents only see the times that are open. The three tables can all be set for the same time. When the first booking comes in, the other two kinds are closed at that time automatically (the lock icon). Trial Class + Brain Test Report and Trial Class only can take 1 to 5 parents per time; Brain Test Report only takes exactly 1. 点格子开关单个时段，点上方日期开关整天。三个表可以设同一个时间；一旦有人先预约，其他两种在该时间会自动关闭（锁）。「试课+领取报告」和「只试课」可以接 1 至 5 位，「只领取报告」固定1位。</p>';
   if (!S.on) h += '<div class="err" style="background:#fff4d6;color:#8a5a00">Not switched on yet. Parents still see the old dates until you press Save once. Please choose which times are for each table first. 还没启用，家长目前看到的仍是旧日期；请先设定好再按保存。</div>';
   h += '<div class="tabs">' + T3.map(function (t) { return '<button data-svc="' + t + '" class="' + (svc === t ? 'on' : '') + '">' + NAMES[t] + '</button>'; }).join('') + '</div>';
@@ -251,7 +257,7 @@ function rowsToSave() {
   S.extra.forEach(function (r) { rows.push(r); });
   return rows;
 }
-function take(j) { loadAvail(j.avail); if (j && j.lead != null) { S.lead = +j.lead || 0; S.leadSel = S.lead; } }
+function take(j) { loadAvail(j.avail); if (j && j.lead != null) { S.lead = +j.lead || 0; S.leadSel = S.lead; S.leadE = j.leadEdit != null ? (+j.leadEdit || 0) : S.lead; S.leadESel = S.leadE; } }
 function setBooked(j) { if (j && j.booked) S.booked = { TCBT: j.booked.TCBT || {}, TC: j.booked.TC || {}, BT: j.booked.BT || {} }; }
 function load() {
   S.busy = true; S.err = ''; render();
@@ -260,7 +266,7 @@ function load() {
     else { S.busy = false; S.authed = false; try { sessionStorage.removeItem('gma_pin'); } catch (x) {} S.err = (PIN || j) ? errText(j) : ''; render(); }
   });
 }
-document.addEventListener('change', function (e) { if (e.target.id === 'capsel') { S.cap = +e.target.value; } if (e.target.id === 'leadsel') { S.leadSel = +e.target.value; S.leadMsg = ''; render(); } });
+document.addEventListener('change', function (e) { if (e.target.id === 'capsel') { S.cap = +e.target.value; } if (e.target.id === 'leadsel') { S.leadSel = +e.target.value; S.leadMsg = ''; render(); } if (e.target.id === 'leadesel') { S.leadESel = +e.target.value; S.leadMsg = ''; render(); } });
 document.addEventListener('click', function (e) {
   var t = e.target;
   var td = t.closest && t.closest('td.c');
@@ -276,8 +282,8 @@ document.addEventListener('click', function (e) {
   else if (el.dataset.pickn) { var pn = +el.dataset.pickn, pp = S.pick; S.pick = null; if (pp && pn >= bkd(pp.svc, pp.k, pp.l)) { S.st[pp.svc][key(pp.k, pp.l)] = pn; setMsg(); } render(); }
   else if (el.id === 'moremon') { S.moreMon++; render(); }
   else if (el.id === 'leadsave') {
-    api({ action: 'staff_lead', hours: S.leadSel }, function (j) {
-      if (j && j.ok) { S.lead = +j.lead || 0; S.leadSel = S.lead; S.leadMsg = S.lead ? 'Saved. Cut-off is now ' + S.lead + ' hours. 已保存，现在是开课前 ' + S.lead + ' 小时截止。' : 'Saved. No cut-off. 已保存，不设截止时间。'; S.err = ''; } else { S.err = errText(j); }
+    api({ action: 'staff_lead', hours: S.leadSel, editHours: S.leadESel }, function (j) {
+      if (j && j.ok) { S.lead = +j.lead || 0; S.leadSel = S.lead; S.leadE = +j.leadEdit || 0; S.leadESel = S.leadE; S.leadMsg = 'Saved. New booking: ' + (S.lead ? S.lead + ' hours' : 'off') + ' · Change booking: ' + (S.leadE ? S.leadE + ' hours' : 'off') + '. 已保存。'; S.err = ''; } else { S.err = errText(j); }
       render();
     });
   }
