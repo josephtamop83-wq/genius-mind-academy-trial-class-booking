@@ -38,6 +38,7 @@ textarea.s{min-height:70px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
 .it .nm{font-weight:800;font-size:16px}
 .it .ph{color:#b02a10;font-weight:800;margin-left:6px}
+.card .m{font-size:13.5px;margin-top:4px;white-space:pre-wrap}
 .it .m{font-size:13.5px;margin-top:4px;color:#333;white-space:pre-wrap}
 .it .m.dim{color:#777}
 .it .od{color:#b0243a;font-weight:800}
@@ -93,14 +94,14 @@ function load(cb) {
 }
 function openForm(t) {   // t: {phone,parent,children,ref}
   var cur = S.items.filter(function (x) { return x.phone === t.phone; })[0];
-  S.form = { phone: t.phone, parent: t.parent || (cur && cur.parent) || '', children: t.children || (cur && cur.children) || '', ref: t.ref || (cur && cur.ref) || '',
+  S.form = { service: t.service || (cur && cur.service) || '', klass: t.klass || (cur && cur.klass) || '', phone: t.phone, parent: t.parent || (cur && cur.parent) || '', children: t.children || (cur && cur.children) || '', ref: t.ref || (cur && cur.ref) || '',
     rating: cur ? cur.rating : '', remarks: cur ? cur.remarks : '', faction: cur ? cur.action : '', byWhen: cur ? cur.byWhen : '', startDate: cur ? cur.startDate : '', startTime: cur ? cur.startTime : '', isNew: !cur };
   S.err = ''; S.msg = ''; render(); window.scrollTo(0, 0);
 }
 
 function formView() {
   var f = S.form, h = '<div class="card"><div class="sec" style="margin-top:0">Follow-Up Action 跟进记录</div>';
-  h += '<div><b>' + esc(f.parent) + '</b> <span style="color:#b02a10;font-weight:800">' + esc(fmtPhone(f.phone)) + '</span></div>' + (f.children ? '<div class="small">' + esc(f.children) + '</div>' : '') + (f.ref ? '<div class="small">' + esc(f.ref) + '</div>' : '');
+  h += '<div><b>' + esc(f.parent) + '</b> <span style="color:#b02a10;font-weight:800">' + esc(fmtPhone(f.phone)) + '</span></div>' + (f.children ? '<div class="small">' + esc(f.children) + '</div>' : '') + (f.ref ? '<div class="small">' + esc(f.ref) + '</div>' : '') + (f.service ? '<div class="m"><b>Service booked 预约项目:</b> ' + esc(f.service) + '</div>' : '') + (f.klass ? '<div class="m"><b>Class date &amp; time 上课日期时间:</b> ' + esc(f.klass) + '</div>' : '');
   h += '<label class="f">(1) Remarks 备注</label><textarea class="s" id="f_remarks">' + esc(f.remarks) + '</textarea>';
   h += '<label class="f">(2) Potential rating 潜力评级</label>';
   RATINGS.forEach(function (r) {
@@ -139,6 +140,8 @@ function itemView(x) {
   var wa = 'https://wa.me/' + encodeURIComponent(x.phone) + '?text=' + encodeURIComponent('Hi ' + x.parent + ', this is Genius Mind Academy.');
   var h = '<div class="it"><div><span class="nm">' + esc(x.parent) + '</span><span class="ph">' + esc(fmtPhone(x.phone)) + '</span></div>';
   if (x.children) h += '<div class="small">' + esc(x.children) + '</div>';
+  if (x.service) h += '<div class="m"><b>Service:</b> ' + esc(x.service) + '</div>';
+  if (x.klass) h += '<div class="m"><b>Class:</b> ' + esc(x.klass) + '</div>';
   h += '<div style="margin-top:6px"><span class="tg ' + esc(x.rating) + '">' + esc((RN[x.rating] || [0, x.rating])[1]) + '</span></div>';
   if (x.rating === 'SIGNED') h += '<div class="m"><b>Class start:</b> ' + esc(x.startDate) + ' ' + esc(x.startTime) + '</div>';
   if (x.action) h += '<div class="m"><b>Action:</b> ' + esc(x.action) + '</div>';
@@ -188,7 +191,7 @@ document.addEventListener('click', function (e) {
     if (!f.rating) { S.err = 'Please choose a rating. 请选择潜力评级。'; render(); return; }
     if (f.rating === 'SIGNED' && (!f.startDate || !f.startTime)) { S.err = 'Please fill in the class start date and time. 请填写上课日期和时间。'; render(); return; }
     S.busy = true; S.err = ''; render();
-    api({ action: 'fu_save', phone: f.phone, parent: f.parent, children: f.children, ref: f.ref, rating: f.rating, remarks: f.remarks, faction: f.faction, byWhen: f.byWhen, startDate: f.startDate, startTime: f.startTime }, function (j) {
+    api({ action: 'fu_save', service: f.service, klass: f.klass, phone: f.phone, parent: f.parent, children: f.children, ref: f.ref, rating: f.rating, remarks: f.remarks, faction: f.faction, byWhen: f.byWhen, startDate: f.startDate, startTime: f.startTime }, function (j) {
       S.busy = false;
       if (j && j.ok) {
         var i = S.items.findIndex(function (x) { return x.phone === f.phone; });
