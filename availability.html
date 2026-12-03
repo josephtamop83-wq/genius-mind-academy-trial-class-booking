@@ -81,7 +81,7 @@ function errText(j) {
 }
 
 /* ---- default dates & times (same rules as the parents' booking page) ---- */
-var EV = ['6:45pm–8:15pm', '8:30pm–10:00pm'], DAY = ['11:00am–12:30pm', '1:30pm–3:00pm', '3:30pm–5:00pm'];
+var EV = ['7:00pm–8:30pm', '8:30pm–10:00pm'], DAY = ['11:00am–12:30pm', '1:30pm–3:00pm', '3:30pm–5:00pm'];
 var TR = { 0: ['10:15am–11:45am', '1:30pm–3:00pm', '3:30pm–5:00pm'], 1: EV, 2: DAY, 3: EV, 4: DAY, 5: EV, 6: ['11:00am–12:30pm', '1:30pm–3:00pm', '3:30pm–5:00pm', '5:15pm–6:45pm'] };
 var HOURLY = []; for (var h = 10; h < 22; h++) { var a = h < 12 ? 'am' : 'pm', x = h % 12 || 12; HOURLY.push(x + ':00' + a + '–' + x + ':45' + a); }
 var DAYS = [], DEF = { BT: {}, TC: {} }, BASE = { TCBT: [], TC: [], BT: HOURLY.slice() };
