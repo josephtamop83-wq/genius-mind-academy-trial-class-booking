@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GMA Teacher - Follow-Up Action</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+body{font-family:'Nunito',sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px 12px 70px}
+.err{background:#fde8ea;color:var(--bad);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:700}
+.okm{background:#e8f5d4;color:#3d6b10;border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:700}
+.navrow{max-width:900px;margin:8px auto 0;padding:0 12px;display:flex;gap:8px;align-items:center}
+.navrow a,.navrow button{padding:8px 13px;border-radius:999px;border:1.5px solid #ddd;background:#fff;color:inherit;font:inherit;font-weight:800;font-size:13.5px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.navrow button{margin-left:auto}
+h1{font-family:'Fredoka',sans-serif;font-size:22px;margin:12px 12px 4px;text-align:center}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card .sec{font-weight:800;margin:0 0 6px}
+label.f{display:block;font-weight:800;margin:12px 0 4px}
+input.s,textarea.s,select.s{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd;border-radius:12px;font:inherit;background:#fff}
+textarea.s{min-height:70px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips button{padding:8px 13px;border-radius:999px;border:2px solid #ddd;background:#fff;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}
+.chips button.on{background:#fb5f3b;border-color:#fb5f3b;color:#fff}
+.rt{display:block;border:2px solid #ddd;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:800;cursor:pointer;background:#fff}
+.rt input{margin-right:8px}
+.rt.on{border-color:#fb5f3b;background:#fff1ec}
+.sub{margin:8px 0 0 4px;padding-left:12px;border-left:3px solid #ffd2c5}
+.btn{padding:12px 16px;border-radius:12px;border:0;font:inherit;font-weight:800;cursor:pointer}
+.btn.pri{background:#fb5f3b;color:#fff}
+.btn.sec2{background:#fff;border:2px solid #ddd}
+.row2{display:flex;gap:8px;margin-top:14px}
+.row2 .btn{flex:1}
+.tg{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:800;margin-right:6px;color:#fff}
+.tg.HIGH{background:#2e9b4f}.tg.FINANCIAL{background:#d98a00}.tg.NOTSURE{background:#7a7a8a}.tg.NOTINT{background:#b0243a}.tg.SIGNING{background:#2a6fd6}.tg.SIGNED{background:#6a35b8}
+.it{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+.it .nm{font-weight:800;font-size:16px}
+.it .ph{color:#b02a10;font-weight:800;margin-left:6px}
+.it .m{font-size:13.5px;margin-top:4px;color:#333;white-space:pre-wrap}
+.it .m.dim{color:#777}
+.it .od{color:#b0243a;font-weight:800}
+.it .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.it .act a,.it .act button{padding:8px 12px;border-radius:10px;border:1.5px solid #ddd;background:#fff;font:inherit;font-weight:800;font-size:13.5px;text-decoration:none;color:inherit;cursor:pointer}
+.it .act a.wa{background:#25a244;border-color:#25a244;color:#fff}
+.gh{font-family:'Fredoka',sans-serif;font-size:18px;margin:18px 0 4px}
+#login{width:100%;min-height:46px;margin-top:6px}
+.small{font-size:13px;color:#666}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo" id="logo"></div><div><div class="t1">Genius Mind <b>Academy</b></div><div class="t2">Teacher · Follow-Up Action / 跟进</div></div></header>
+<div class="navrow"><a href="teachers.html">&larr; Teacher menu</a><a href="calendar.html">📅 Calendar</a><button id="navlogout" type="button" onclick="try{sessionStorage.removeItem('gma_view_pin');sessionStorage.removeItem('gma_fu_target')}catch(e){}location.reload()">Log out</button></div>
+<h1>Follow-Up Action 跟进名单</h1>
+<main class="wrap" id="app"></main>
+<script>
+var SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbwvukSXQHKhnbMndouaYUC07qpx_2tXQWkbUTIYsrCB8gSbByjQ7u0zqkKu4RiY66E7/exec';
+var LOGO_URL = 'logo.png';
+var PIN = '';
+try { PIN = sessionStorage.getItem('gma_view_pin') || ''; } catch (e) {}
+var app = document.getElementById('app');
+var RATINGS = [
+  ['HIGH', 'High potential', '高潜力'],
+  ['FINANCIAL', 'Financial concerned', '有经济顾虑'],
+  ['NOTSURE', 'Not sure', '不确定'],
+  ['SIGNING', 'Going to sign - payment arrangement', '准备报名 / 安排付款'],
+  ['SIGNED', 'Signed', '已报名'],
+  ['NOTINT', 'Not interested - stop following up', '没兴趣，停止跟进']
+];
+var RN = {}; RATINGS.forEach(function (r) { RN[r[0]] = r; });
+var S = { authed: false, busy: false, err: '', msg: '', items: [], q: '', f: 'ALL', form: null, hist: null };
+var todayKey = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })();
+var ERR = { auth: 'Wrong password (teacher password needed).', disabled: 'Teacher password is not set.', needstart: 'Please fill in the class start date and time.', bad: 'Please choose a rating.' };
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmtPhone(p) { p = String(p); if (p.indexOf('60') === 0) { var r = p.slice(2); return '+60 ' + r.slice(0, 2) + '-' + r.slice(2, 5) + ' ' + r.slice(5); } return p; }
+function api(body, cb) {
+  body.pin = PIN;
+  fetch(SUBMIT_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(cb).catch(function () { cb(null); });
+}
+var lockT = 0;
+function errText(j) { if (j && /^locked/.test(j.error || '')) return 'Too many wrong passwords. Try again in 5 minutes.'; return !j ? 'Could not connect. Check the internet and try again.' : (ERR[j.error] || ('Error: ' + j.error)); }
+
+function load(cb) {
+  S.busy = true; render();
+  api({ action: 'fu_list' }, function (j) {
+    S.busy = false;
+    if (j && j.ok) { S.authed = true; S.err = ''; S.items = j.items || []; if (cb) cb(); }
+    else { S.err = errText(j); if (j && j.error === 'auth') S.authed = false; }
+    render();
+  });
+}
+function openForm(t) {   // t: {phone,parent,children,ref}
+  var cur = S.items.filter(function (x) { return x.phone === t.phone; })[0];
+  S.form = { phone: t.phone, parent: t.parent || (cur && cur.parent) || '', children: t.children || (cur && cur.children) || '', ref: t.ref || (cur && cur.ref) || '',
+    rating: cur ? cur.rating : '', remarks: cur ? cur.remarks : '', faction: cur ? cur.action : '', byWhen: cur ? cur.byWhen : '', startDate: cur ? cur.startDate : '', startTime: cur ? cur.startTime : '', isNew: !cur };
+  S.err = ''; S.msg = ''; render(); window.scrollTo(0, 0);
+}
+
+function formView() {
+  var f = S.form, h = '<div class="card"><div class="sec" style="margin-top:0">Follow-Up Action 跟进记录</div>';
+  h += '<div><b>' + esc(f.parent) + '</b> <span style="color:#b02a10;font-weight:800">' + esc(fmtPhone(f.phone)) + '</span></div>' + (f.children ? '<div class="small">' + esc(f.children) + '</div>' : '') + (f.ref ? '<div class="small">' + esc(f.ref) + '</div>' : '');
+  h += '<label class="f">(1) Remarks 备注</label><textarea class="s" id="f_remarks">' + esc(f.remarks) + '</textarea>';
+  h += '<label class="f">(2) Potential rating 潜力评级</label>';
+  RATINGS.forEach(function (r) {
+    var on = f.rating === r[0];
+    h += '<label class="rt' + (on ? ' on' : '') + '"><input type="radio" name="rt" value="' + r[0] + '"' + (on ? ' checked' : '') + '>' + esc(r[1]) + ' <span style="font-weight:600;color:#777">' + esc(r[2]) + '</span>';
+    if (on) {
+      h += '<div class="sub">';
+      if (r[0] === 'SIGNED') {
+        h += '<div class="small">Class start details 上课开始：</div><label class="f">Date 日期</label><input class="s" type="date" id="f_sd" value="' + esc(f.startDate) + '"><label class="f">Time 时间</label><input class="s" type="time" id="f_st" value="' + esc(f.startTime) + '">';
+      } else if (r[0] === 'NOTINT') {
+        h += '<div class="small">No further follow-up. 不再跟进。</div>';
+      } else {
+        h += '<label class="f">Action 跟进行动</label><textarea class="s" id="f_act">' + esc(f.faction) + '</textarea>';
+        h += '<label class="f">By when 何时之前</label><input class="s" type="date" id="f_bw" value="' + esc(f.byWhen) + '">';
+      }
+      h += '</div>';
+    }
+    h += '</label>';
+  });
+  if (S.err) h += '<div class="err">' + esc(S.err) + '</div>';
+  h += '<div class="row2"><button class="btn pri" id="fsave">' + (S.busy ? 'Saving…' : 'Save 保存') + '</button><button class="btn sec2" id="fcancel">Cancel 取消</button></div></div>';
+  return h;
+}
+function grab() {   // keep what was typed when the screen redraws
+  var f = S.form; if (!f) return;
+  var g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
+  var v;
+  if ((v = g('f_remarks')) !== null) f.remarks = v;
+  if ((v = g('f_act')) !== null) f.faction = v;
+  if ((v = g('f_bw')) !== null) f.byWhen = v;
+  if ((v = g('f_sd')) !== null) f.startDate = v;
+  if ((v = g('f_st')) !== null) f.startTime = v;
+}
+
+function itemView(x) {
+  var wa = 'https://wa.me/' + encodeURIComponent(x.phone) + '?text=' + encodeURIComponent('Hi ' + x.parent + ', this is Genius Mind Academy.');
+  var h = '<div class="it"><div><span class="nm">' + esc(x.parent) + '</span><span class="ph">' + esc(fmtPhone(x.phone)) + '</span></div>';
+  if (x.children) h += '<div class="small">' + esc(x.children) + '</div>';
+  h += '<div style="margin-top:6px"><span class="tg ' + esc(x.rating) + '">' + esc((RN[x.rating] || [0, x.rating])[1]) + '</span></div>';
+  if (x.rating === 'SIGNED') h += '<div class="m"><b>Class start:</b> ' + esc(x.startDate) + ' ' + esc(x.startTime) + '</div>';
+  if (x.action) h += '<div class="m"><b>Action:</b> ' + esc(x.action) + '</div>';
+  if (x.byWhen) h += '<div class="m"><b>By when:</b> ' + esc(x.byWhen) + (x.byWhen < todayKey && x.rating !== 'SIGNED' && x.rating !== 'NOTINT' ? ' <span class="od">· overdue 已过期</span>' : '') + '</div>';
+  if (x.remarks) h += '<div class="m"><b>Remarks:</b> ' + esc(x.remarks) + '</div>';
+  h += '<div class="m dim">' + (x.ref ? esc(x.ref) + ' · ' : '') + 'Updated ' + esc(x.updated) + '</div>';
+  h += '<div class="act"><a class="wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(x.phone) + '">Call</a><button data-edit="' + esc(x.phone) + '">Edit 编辑</button></div></div>';
+  return h;
+}
+function listView() {
+  var q = S.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  var all = S.items.filter(function (x) {
+    if (!q) return true;
+    var hay = (x.parent + ' ' + x.children + ' ' + x.ref).toLowerCase();
+    return hay.indexOf(q) > -1 || (qd.length > 2 && (x.phone.indexOf(qd.replace(/^0/, '60')) > -1 || x.phone.indexOf(qd) > -1));
+  });
+  var cnt = {}; all.forEach(function (x) { cnt[x.rating] = (cnt[x.rating] || 0) + 1; });
+  var h = '<input class="s" id="q" placeholder="Search contact number / name  搜索电话或姓名" value="' + esc(S.q) + '">';
+  h += '<div class="chips"><button data-f="ALL" class="' + (S.f === 'ALL' ? 'on' : '') + '">All 全部 (' + all.length + ')</button>' + RATINGS.map(function (r) { return '<button data-f="' + r[0] + '" class="' + (S.f === r[0] ? 'on' : '') + '">' + esc(r[1].split(' - ')[0]) + ' (' + (cnt[r[0]] || 0) + ')</button>'; }).join('') + '</div>';
+  if (!S.items.length) return h + '<div class="card" style="text-align:center;color:#777">No follow-up recorded yet. Open the Booking Calendar [4] and press "Follow-Up Action" on a customer.<br>还没有跟进记录。请在预约日历里按“Follow-Up Action”。</div>';
+  RATINGS.forEach(function (r) {
+    if (S.f !== 'ALL' && S.f !== r[0]) return;
+    var rows = all.filter(function (x) { return x.rating === r[0]; });
+    if (!rows.length) return;
+    rows.sort(function (a, b) { return (a.byWhen || '9999') < (b.byWhen || '9999') ? -1 : 1; });
+    h += '<div class="gh">' + esc(r[1]) + ' · ' + esc(r[2]) + ' (' + rows.length + ')</div>' + rows.map(itemView).join('');
+  });
+  if (!all.length) h += '<div class="card" style="text-align:center;color:#777">No match. 没有找到。</div>';
+  return h;
+}
+function render() {
+  if (!S.authed) {
+    app.innerHTML = '<div class="card" style="max-width:420px;margin:20px auto"><div class="sec" style="margin-top:0">Teacher login</div><label class="f">Password</label><input type="password" id="pin" class="s" autocomplete="off">' + (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') + '<button class="btn pri" id="login">' + (S.busy ? 'Checking…' : 'Log in') + '</button></div>';
+    return;
+  }
+  var h = (S.msg ? '<div class="okm">' + esc(S.msg) + '</div>' : '') + (S.err && !S.form ? '<div class="err">' + esc(S.err) + '</div>' : '');
+  app.innerHTML = h + (S.form ? formView() : listView());
+}
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('button'); if (!el) return;
+  if (el.id === 'login') { PIN = document.getElementById('pin').value; S.err = ''; load(function () { try { sessionStorage.setItem('gma_view_pin', PIN); } catch (x) {} start(); }); return; }
+  if (el.dataset.f) { S.f = el.dataset.f; render(); return; }
+  if (el.dataset.edit) { var x = S.items.filter(function (i) { return i.phone === el.dataset.edit; })[0]; if (x) openForm({ phone: x.phone }); return; }
+  if (el.id === 'fcancel') { S.form = null; S.err = ''; render(); return; }
+  if (el.id === 'fsave') {
+    grab(); var f = S.form;
+    if (!f.rating) { S.err = 'Please choose a rating. 请选择潜力评级。'; render(); return; }
+    if (f.rating === 'SIGNED' && (!f.startDate || !f.startTime)) { S.err = 'Please fill in the class start date and time. 请填写上课日期和时间。'; render(); return; }
+    S.busy = true; S.err = ''; render();
+    api({ action: 'fu_save', phone: f.phone, parent: f.parent, children: f.children, ref: f.ref, rating: f.rating, remarks: f.remarks, faction: f.faction, byWhen: f.byWhen, startDate: f.startDate, startTime: f.startTime }, function (j) {
+      S.busy = false;
+      if (j && j.ok) {
+        var i = S.items.findIndex(function (x) { return x.phone === f.phone; });
+        if (i >= 0) S.items[i] = j.item; else S.items.push(j.item);
+        S.form = null; S.msg = 'Saved. 已保存。'; try { sessionStorage.removeItem('gma_fu_target'); } catch (x) {}
+      } else S.err = errText(j);
+      render(); window.scrollTo(0, 0);
+    });
+  }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.name === 'rt' && S.form) { grab(); S.form.rating = e.target.value; render(); }
+});
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'q') { S.q = e.target.value; var pos = e.target.selectionStart; render(); var q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
+});
+function start() {   // arriving from the calendar's Follow-Up Action button
+  var t = null; try { t = JSON.parse(sessionStorage.getItem('gma_fu_target') || 'null'); sessionStorage.removeItem('gma_fu_target'); } catch (x) {}
+  if (t && t.phone) openForm(t);
+}
+if (LOGO_URL) { var lg = document.getElementById('logo'), im = new Image(); im.className = 'brandlogo'; im.alt = ''; im.src = LOGO_URL; im.onload = function () { lg.replaceWith(im); }; }
+if (PIN) load(start); else render();
+</script>
+</body>
+</html>

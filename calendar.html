@@ -36,6 +36,7 @@
 .tag.t{background:#e6f2cf;color:#3d6b10}.tag.r{background:#efe3f8;color:#6b3a8d}.tag.p{background:#fff3c4;color:#7a5a00}.tag.c{background:#fde8ea;color:var(--bad)}
 .act a{display:inline-block;margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);text-decoration:none;font-weight:700;font-size:13px;color:var(--plum);background:#fff}
 .act a.wa{background:#25d366;border-color:#25d366;color:#fff}
+.act button.fu{margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:2px solid #d33;background:#fff;color:#b02a10;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .att{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .att button{padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:800;cursor:pointer}
 .att button.y.on{background:#3d8b1f;border-color:#3d8b1f;color:#fff}
@@ -205,7 +206,7 @@ function card(e, showDate) {
   else if (b.service === 'TCBT' && !b.reportSlot && !b.sameTrial && e.kind === 'trial') h += '<span class="tag c">No report time - arrange with customer</span>';
   h += '</div><div class="meta">' + esc(SVC[b.service] || '') + ' · ' + esc(b.ref) + '</div><div class="meta"><b>Contact:</b> ' + esc(fmtPhone(b.phone)) + '</div>' + (b.made ? '<div class="meta"><b>Transaction Date:</b> ' + esc(fmtMade(b.made)) + '</div>' : '') + '<div class="meta"><b>Follow-up:</b> ' + (b.teacher ? esc(b.teacher.name) + (b.teacher.phone ? ' · ' + esc(fmtPhone(b.teacher.phone)) : '') + (b.teacher.status ? ' · ' + esc(b.teacher.status) : '') : '<span style="color:#b45309">not assigned</span>') + '</div>';
   h += attHtml(e);
-  h += '<div class="act noprint"><a class="wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(b.phone) + '">Call ' + esc(fmtPhone(b.phone)) + '</a></div>';
+  h += '<div class="act noprint"><a class="wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(b.phone) + '">Call ' + esc(fmtPhone(b.phone)) + '</a>' + (S.canMark ? '<button class="fu" data-fu="1" data-phone="' + esc(b.phone) + '" data-parent="' + esc(b.parent) + '" data-kids="' + esc((b.children || []).map(function (c) { return c.name + ' (' + (c.gender === 'M' ? 'M' : 'F') + ', ' + c.age + ')'; }).join(', ')) + '" data-ref="' + esc(b.ref) + '">📞 Follow-Up Action</button>' : '') + '</div>';
   return h + '</div></div>';
 }
 function dayView(es) {
@@ -232,6 +233,7 @@ document.addEventListener('click', function (e) {
   if (el.dataset.nav) { S.month[1] += +el.dataset.nav; if (S.month[1] < 1) { S.month = [S.month[0] - 1, 12]; } if (S.month[1] > 12) { S.month = [S.month[0] + 1, 1]; } render(); return; }
   if (el.dataset.day) { S.sel = el.dataset.day; render(); setTimeout(function () { var d = document.querySelector(".dayp"); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); return; }
   if (el.dataset.f) { S.filter = el.dataset.f; render(); return; }
+  if (el.dataset.fu) { try { sessionStorage.setItem('gma_fu_target', JSON.stringify({ phone: el.dataset.phone, parent: el.dataset.parent, children: el.dataset.kids, ref: el.dataset.ref })); } catch (x) {} location.href = 'followup.html'; return; }
   if (el.dataset.mark) {
     var ref = el.dataset.ref, kind = el.dataset.kind, cur = null;
     S.events.forEach(function (x) { if (x.b.ref === ref && x.kind === kind) cur = x; });
