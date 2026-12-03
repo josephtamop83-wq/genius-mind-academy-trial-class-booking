@@ -52,7 +52,7 @@ var app = document.getElementById('app');
 var S = { authed: false, msg: '', err: '', phone: '', data: null, stock: [], prizes: [], busy: false, walk: false, kids: [{ name: '', gender: '', age: '' }], parent: '' };
 
 var ERR = { auth: 'Wrong password.', locked: 'Too many wrong passwords. Try again in 5 minutes.', disabled: 'Staff page is not turned on yet (set STAFF_PIN in the Google script).',
-  nospins: 'No spins left for this number.', used: 'This prize has already been used or collected, so it cannot be changed.', same: 'That is already the recorded prize.', childdone: 'This child already spun.', outofstock: 'This prize is out of stock.', notfound: 'Not found.',
+  nospins: 'No spins left for this number.', used: 'This prize has already been used or collected, so it cannot be changed.', attended: 'The child already attended, so the prize cannot be changed.', same: 'That is already the recorded prize.', childdone: 'This child already spun.', outofstock: 'This prize is out of stock.', notfound: 'Not found.',
   already: 'This prize was already collected.', cancelled: 'This prize was cancelled.', missing: 'Please fill in the parent name and at least one child.', badprize: 'Unknown prize.' };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -147,12 +147,12 @@ function custView() {
     }).join('') + '</div>';
   };
   if (sps.length) {
-    var locked = sps.some(function (sp) { return sp.status !== 'Won' || sp.ref; });
+    var locked = sps.some(function (sp) { return sp.status !== 'Won'; }), booked = sps.some(function (sp) { return sp.ref; });
     h += '<div class="card"><div class="sec" style="margin-top:0">Prize won</div><div class="won">' + (sps[0].key === 'NONE' ? 'No prize' : '🎁 ' + esc(sps[0].name)) + '</div><div class="small">One spin per registration. The same prize applies to every child.</div>';
     sps.forEach(function (sp) { if (sp.code) h += '<div class="small">' + esc(sp.child) + ': <span class="code">' + esc(sp.code) + '</span> · ' + esc(sp.status) + (sp.ref ? ' · booked ' + esc(sp.ref) : '') + '</div>'; });
-    if (locked) h += '<div class="small" style="margin-top:8px">Already booked or collected - the prize can no longer be changed.</div>';
+    if (locked) h += '<div class="small" style="margin-top:8px">Already collected - the prize can no longer be changed.</div>';
     else if (S.changing) h += '<div class="small" style="margin-top:10px"><b>Choose the correct prize:</b></div>' + pzBtns() + '<button class="btn sec2" id="cancelchg" style="max-width:160px;margin-top:8px">Cancel</button>';
-    else h += '<button class="btn sec2" id="chgprize" style="max-width:200px;margin-top:10px">Change prize</button>';
+    else h += '<button class="btn sec2" id="chgprize" style="max-width:200px;margin-top:10px">Edit prize</button>' + (booked ? '<div class="small">This prize is already booked. Editing will cancel that booking and free its slot; the parent then books again with the new prize.</div>' : '');
     h += '</div>';
   } else {
     h += '<div class="card"><div class="sec" style="margin-top:0">What did the family win?</div><div class="small">One spin per registration. Free Trial Class / Brain Test Report applies to every child.</div><div class="pz">' + (d.prizeList || []).map(function (p) {
@@ -329,9 +329,10 @@ document.addEventListener('click', function (e) {
     var key = el.dataset.prize;
     var pn = (S.data.prizeList.filter(function (p) { return p.key === key; })[0] || {}).name;
     var chg = !!S.changing;
-    if (!confirm(chg ? 'Change the prize to "' + pn + '"? The old voucher codes will be cancelled.' : 'Record "' + pn + '" for the whole family? Only one spin is allowed.')) return;
+    var wasB = (S.data.spins || []).some(function (sp) { return sp.ref; });
+    if (!confirm(chg ? (wasB ? 'Change the prize to "' + pn + '"?\n\nThe existing booking will be CANCELLED and its slot released. The parent must book a new date with the new prize.' : 'Change the prize to "' + pn + '"? The old voucher codes will be cancelled.') : 'Record "' + pn + '" for the whole family? Only one spin is allowed.')) return;
     S.busy = true; S.msg = ''; render();
-    api({ action: 'staff_spin', phone: normPhone(S.phone), prize: key, change: chg }, function (j) {
+    api({ action: 'staff_spin', phone: normPhone(S.phone), prize: key, change: chg, release: chg && wasB }, function (j) {
       if (j && j.ok) S.changing = false;
       if (!setData(j)) return;
       S.data = j; S.msg = 'Saved: ' + pn; render();
