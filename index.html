@@ -450,7 +450,7 @@ function catOf(r){return /^TB/.test(r)?'TCBT':/^BR/.test(r)?'BT':'TC'}
 function crossTaken(kind,date,label){   // another kind of booking already sits at an overlapping time: this kind is closed there (same family and your own booking do not count)
 var me=S.service,m0=mins(label),w=me==='BT'?[m0,m0+60]:range(label),own=(S.existing&&S.existing.ref)||'',st=store();
 for(var kd in {trial:1,report:1}){var M=st[kd]||{};for(var k in M){var p=k.split('|');if(p[0]!==date)continue;
-var rs=String(M[k]).split(',').filter(function(r){return r&&r!==own&&catOf(r)!==me});if(!rs.length)continue;
+var rs=String(M[k]).split(',').filter(function(r){return r&&r!==own&&catOf(r)!==me&&!(me!=='BT'&&catOf(r)!=='BT'&&kd==='trial'&&p[1]===label)});if(!rs.length)continue;
 var w2=kd==='report'?[mins(p[1]),mins(p[1])+60]:range(p[1]);if(w[0]<w2[1]&&w2[0]<w[1])return true}}
 return false}
 var LEAD_H=0;   // parents cannot book a time that starts in less than 12 hours (Kuala Lumpur time)
