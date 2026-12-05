@@ -36,6 +36,13 @@
 .tag.t{background:#e6f2cf;color:#3d6b10}.tag.r{background:#efe3f8;color:#6b3a8d}.tag.p{background:#fff3c4;color:#7a5a00}.tag.c{background:#fde8ea;color:var(--bad)}
 .act a{display:inline-block;margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);text-decoration:none;font-weight:700;font-size:13px;color:var(--plum);background:#fff}
 .act a.wa{background:#25d366;border-color:#25d366;color:#fff}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px}
+.mbox{background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.mbox input,.mbox select{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd;border-radius:12px;font:inherit}
+.mbox label.f{display:block;font-weight:800;margin:10px 0 4px}
+.mrow{display:flex;gap:8px;margin-top:14px}.mb{flex:1;padding:12px;border-radius:12px;border:2px solid #ddd;background:#fff;font:inherit;font-weight:800;cursor:pointer}.mb.pri{background:#fb5f3b;border-color:#fb5f3b;color:#fff}
+.act button.ed{margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:2px solid #2a6fd6;background:#fff;color:#1f55a8;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.act button.cx{margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:2px solid #b0243a;background:#b0243a;color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .act button.fu{margin:6px 6px 0 0;padding:6px 10px;border-radius:10px;border:2px solid #d33;background:#fff;color:#b02a10;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .att{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .att button{padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:800;cursor:pointer}
@@ -66,6 +73,7 @@ input.s{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(-
 <div class="navrow"><a href="teachers.html">&larr; Teacher menu</a><a href="https://docs.google.com/spreadsheets/d/1innYlrTnOavDg_Db0zRkqg0m8mY-N9DBTKJ0-TNFRrw/edit" target="_blank" rel="noopener">📊 Sheet</a><button id="navlogout" type="button" onclick="try{sessionStorage.removeItem('gma_pin');sessionStorage.removeItem('gma_view_pin')}catch(e){}location.reload()">Log out</button></div>
 <h1 id="calh">Teacher Booking Overview</h1>
 <main class="wrap" id="app"></main>
+<div id="mdl"></div>
 <script>
 var SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbwvukSXQHKhnbMndouaYUC07qpx_2tXQWkbUTIYsrCB8gSbByjQ7u0zqkKu4RiY66E7/exec';   // same Google Apps Script web app URL as index.html
 var LOGO_URL = 'logo.png';
@@ -87,6 +95,43 @@ function mins(l) { var m = String(l).match(/(\d+):(\d+)(am|pm)/); if (!m) return
 function fmtDate(k) { var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
 function fmtPhone(p) { p = String(p); if (p.indexOf('60') === 0) { var r = p.slice(2); return '+60 ' + r.slice(0, 2) + '-' + r.slice(2, 5) + ' ' + r.slice(5); } return p; }
 var SVC = { TC: 'Trial class only', TCBT: 'Trial class + brain test report', BT: 'Brain test report only' };
+
+var EVN = ['7:00pm–8:30pm', '8:30pm–10:00pm'], DAYN = ['11:00am–12:30pm', '1:30pm–3:00pm', '3:30pm–5:00pm'];
+var TRS = { 0: ['10:15am–11:45am', '1:30pm–3:00pm', '3:30pm–5:00pm'], 1: EVN, 2: DAYN, 3: EVN, 4: DAYN, 5: EVN, 6: ['11:00am–12:30pm', '1:30pm–3:00pm', '3:30pm–5:00pm', '5:15pm–6:45pm'] };
+var HRS = (function () { var a = []; for (var h = 10; h < 22; h++) { var m = h < 12 ? 'am' : 'pm', x = h % 12 || 12; a.push(x + ':00' + m + '–' + x + ':45' + m); } return a; })();
+var BK = null, EDIT = null;
+function slotList(svc, date) {
+  var w = new Date(date + 'T00:00:00').getDay(), base = svc === 'BT' ? HRS.slice() : (TRS[w] || []).slice(), seen = {};
+  base.forEach(function (l) { seen[l] = 1; });
+  var av = BK && BK.avail && BK.avail[svc] && BK.avail[svc][date] || {};
+  Object.keys(av).forEach(function (l) { if (!seen[l]) { seen[l] = 1; base.push(l); } });
+  base.sort(function (a, b) { return mins(a) - mins(b); });
+  return base.map(function (l) {
+    var m = BK && ((svc === 'BT' ? BK.report : BK.trial) || {}), refs = String(m && m[date + '|' + l] || '').split(',').filter(Boolean);
+    var cap = av[l] || (svc === 'BT' ? 1 : 2), own = refs.indexOf(EDIT.ref) > -1, n = refs.length;
+    return { l: l, own: own, n: n, cap: cap, open: !!av[l], full: !own && n >= cap };
+  });
+}
+function mdl() { return document.getElementById('mdl'); }
+function drawEdit() {
+  var e = EDIT, h = '<div class="mbg"><div class="mbox"><h3 style="margin:0 0 6px">Change date / time 改期</h3><div class="small"><b>' + esc(e.parent) + '</b> · ' + esc(fmtPhone(e.phone)) + '<br>' + esc(SVC[e.svc] || '') + ' · ' + esc(e.ref) + '<br>Now 现在: ' + esc(e.curDate) + ' ' + esc(e.curSlot) + '</div>';
+  h += '<label class="f">New date 新日期</label><input type="date" id="e_date" value="' + esc(e.date) + '" min="' + todayKey + '">';
+  if (e.date) {
+    var L = slotList(e.svc, e.date);
+    h += '<label class="f">New time 新时间</label><select id="e_slot"><option value="">Choose… 请选择</option>' + L.map(function (x) {
+      return '<option value="' + esc(x.l) + '"' + (x.l === e.slot ? ' selected' : '') + (x.full ? ' disabled' : '') + '>' + esc(x.l) + (x.own ? ' (current 目前)' : x.full ? ' (full 已满 ' + x.n + '/' + x.cap + ')' : x.n ? ' (' + x.n + '/' + x.cap + ' booked)' : (x.open ? '' : ' (not opened 未开放)')) + '</option>';
+    }).join('') + '</select>';
+  }
+  if (e.err) h += '<div class="err">' + esc(e.err) + '</div>';
+  h += '<div class="mrow"><button class="mb pri" id="e_save">' + (e.busy ? 'Saving…' : 'Save 保存') + '</button><button class="mb" id="e_close">Close 关闭</button></div><div class="small" style="margin-top:8px">The parent is notified by WhatsApp if it is switched on. 如已开通，系统会用 WhatsApp 通知家长。</div></div></div>';
+  mdl().innerHTML = h;
+}
+function openEdit(d) {
+  EDIT = { ref: d.ref, phone: d.phone, parent: d.parent, svc: d.svc, curDate: d.date, curSlot: d.slot, date: d.date, slot: d.slot, err: '', busy: false };
+  drawEdit();
+  fetch(SUBMIT_URL + '?action=booked&x=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { BK = j; if (EDIT) drawEdit(); }).catch(function () {});
+}
+var EERR = { taken: 'That time is full. 这个时段已满。', notfound: 'Booking not found. 找不到这个预约。', closed: 'That time is closed. 该时段已关闭。', auth: 'Wrong password. 密码错误。' };
 
 function api(body, cb) {
   if (!SUBMIT_URL) { cb({ ok: false, error: 'nourl' }); return; }
@@ -206,7 +251,7 @@ function card(e, showDate) {
   else if (b.service === 'TCBT' && !b.reportSlot && !b.sameTrial && e.kind === 'trial') h += '<span class="tag c">No report time - arrange with customer</span>';
   h += '</div><div class="meta">' + esc(SVC[b.service] || '') + ' · ' + esc(b.ref) + '</div><div class="meta"><b>Contact:</b> ' + esc(fmtPhone(b.phone)) + '</div>' + (b.made ? '<div class="meta"><b>Transaction Date:</b> ' + esc(fmtMade(b.made)) + '</div>' : '') + '<div class="meta"><b>Follow-up:</b> ' + (b.teacher ? esc(b.teacher.name) + (b.teacher.phone ? ' · ' + esc(fmtPhone(b.teacher.phone)) : '') + (b.teacher.status ? ' · ' + esc(b.teacher.status) : '') : '<span style="color:#b45309">not assigned</span>') + '</div>';
   h += attHtml(e);
-  h += '<div class="act noprint"><a class="wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(b.phone) + '">Call ' + esc(fmtPhone(b.phone)) + '</a>' + (S.canMark ? '<button class="fu" data-fu="1" data-phone="' + esc(b.phone) + '" data-parent="' + esc(b.parent) + '" data-kids="' + esc((b.children || []).map(function (c) { return c.name + ' (' + (c.gender === 'M' ? 'M' : 'F') + ', ' + c.age + ')'; }).join(', ')) + '" data-ref="' + esc(b.ref) + '" data-svc="' + esc(SVC[b.service] || '') + '" data-cls="' + esc((b.service !== 'BT' && b.date ? 'Trial class: ' + b.date + ' ' + b.slot : '') + (b.reportSlot && b.reportDate ? (b.service !== 'BT' && b.date ? '\n' : '') + 'Report collection: ' + b.reportDate + ' ' + b.reportSlot : '')) + '">📞 Follow-Up Action</button>' : '') + '</div>';
+  h += '<div class="act noprint"><a class="wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(b.phone) + '">Call ' + esc(fmtPhone(b.phone)) + '</a>' + (S.canMark ? '<button class="fu" data-fu="1" data-phone="' + esc(b.phone) + '" data-parent="' + esc(b.parent) + '" data-kids="' + esc((b.children || []).map(function (c) { return c.name + ' (' + (c.gender === 'M' ? 'M' : 'F') + ', ' + c.age + ')'; }).join(', ')) + '" data-ref="' + esc(b.ref) + '" data-svc="' + esc(SVC[b.service] || '') + '" data-cls="' + esc((b.service !== 'BT' && b.date ? 'Trial class: ' + b.date + ' ' + b.slot : '') + (b.reportSlot && b.reportDate ? (b.service !== 'BT' && b.date ? '\n' : '') + 'Report collection: ' + b.reportDate + ' ' + b.reportSlot : '')) + '">📞 Follow-Up Action</button>' : '') + (S.canMark ? '<button class="ed" data-edbk="1" data-ref="' + esc(b.ref) + '" data-phone="' + esc(b.phone) + '" data-parent="' + esc(b.parent) + '" data-svc="' + esc(b.service) + '" data-date="' + esc(b.service === 'BT' ? b.reportDate : b.date) + '" data-slot="' + esc(b.service === 'BT' ? b.reportSlot : b.slot) + '">✏️ Edit date</button><button class="cx" data-cxbk="1" data-ref="' + esc(b.ref) + '" data-parent="' + esc(b.parent) + '">✖ Cancel booking</button>' : '') + '</div>';
   return h + '</div></div>';
 }
 function dayView(es) {
@@ -234,6 +279,24 @@ document.addEventListener('click', function (e) {
   if (el.dataset.day) { S.sel = el.dataset.day; render(); setTimeout(function () { var d = document.querySelector(".dayp"); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); return; }
   if (el.dataset.f) { S.filter = el.dataset.f; render(); return; }
   if (el.dataset.fu) { try { sessionStorage.setItem('gma_fu_target', JSON.stringify({ phone: el.dataset.phone, parent: el.dataset.parent, children: el.dataset.kids, ref: el.dataset.ref, service: el.dataset.svc, klass: el.dataset.cls })); } catch (x) {} location.href = 'followup.html'; return; }
+  if (el.dataset.edbk) { openEdit({ ref: el.dataset.ref, phone: el.dataset.phone, parent: el.dataset.parent, svc: el.dataset.svc, date: el.dataset.date, slot: el.dataset.slot }); return; }
+  if (el.dataset.cxbk) {
+    var cr = el.dataset.ref;
+    if (!confirm('CANCEL this booking?\n取消这个预约？\n\n' + el.dataset.parent + '\n' + cr + '\n\nThe time slot will be released. 时段会释放。')) return;
+    el.disabled = true; el.textContent = 'Cancelling…';
+    api({ action: 'cal_cancel', ref: cr }, function (j) { if (j && j.ok) { S.err = ''; load(); } else { S.err = errText(j); el.disabled = false; el.textContent = '✖ Cancel booking'; render(); } });
+    return;
+  }
+  if (el.id === 'e_close') { EDIT = null; mdl().innerHTML = ''; return; }
+  if (el.id === 'e_save') {
+    if (!EDIT.date || !EDIT.slot) { EDIT.err = 'Please choose a date and time. 请选择日期和时间。'; drawEdit(); return; }
+    EDIT.busy = true; EDIT.err = ''; drawEdit();
+    api({ action: 'staff_reschedule', phone: EDIT.phone, ref: EDIT.ref, date: EDIT.date, slot: EDIT.slot, reportSlot: '', reportDate: '' }, function (j) {
+      if (j && j.ok) { var d = EDIT.date; EDIT = null; mdl().innerHTML = ''; S.sel = d; var p = d.split('-'); S.month = [+p[0], +p[1]]; load(); }
+      else { EDIT.busy = false; EDIT.err = !j ? 'Could not connect. 无法连接。' : (EERR[j.error] || ('Error: ' + j.error)); drawEdit(); }
+    });
+    return;
+  }
   if (el.dataset.mark) {
     var ref = el.dataset.ref, kind = el.dataset.kind, cur = null;
     S.events.forEach(function (x) { if (x.b.ref === ref && x.kind === kind) cur = x; });
@@ -253,7 +316,7 @@ document.addEventListener('click', function (e) {
   if (el.id === 'refresh') { load(); return; }
   if (el.id === 'print') { window.print(); return; }
 });
-document.addEventListener('change', function (e) { if (e.target.id === 'tf') { S.tf = e.target.value; render(); } });
+document.addEventListener('change', function (e) { if (e.target.id === 'tf') { S.tf = e.target.value; render(); } if (EDIT && e.target.id === 'e_date') { EDIT.date = e.target.value; EDIT.slot = ''; EDIT.err = ''; drawEdit(); } if (EDIT && e.target.id === 'e_slot') { EDIT.slot = e.target.value; } });
 document.addEventListener('input', function (e) {
   if (e.target.id === 'q') { S.q = e.target.value; if (S.q) S.view = 'cal'; var pos = e.target.selectionStart; render(); var q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
 });
