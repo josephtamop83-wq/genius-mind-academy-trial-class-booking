@@ -122,6 +122,7 @@ function drawEdit() {
       return '<option value="' + esc(x.l) + '"' + (x.l === e.slot ? ' selected' : '') + (x.full ? ' disabled' : '') + '>' + esc(x.l) + (x.own ? ' (current 目前)' : x.full ? ' (full 已满 ' + x.n + '/' + x.cap + ')' : x.n ? ' (' + x.n + '/' + x.cap + ' booked)' : (x.open ? '' : ' (not opened 未开放)')) + '</option>';
     }).join('') + '</select>';
   }
+  h += '<label class="f">Or key in a new time range 或自行输入时间范围</label><input type="text" id="e_custom" placeholder="e.g. 4.00pm-5.00pm" value="' + esc(e.custom || '') + '" autocomplete="off"><div class="small">If filled, this is used instead of the time chosen above. 填写后将优先使用此时间。</div>';
   if (e.err) h += '<div class="err">' + esc(e.err) + '</div>';
   h += '<div class="mrow"><button class="mb pri" id="e_save">' + (e.busy ? 'Saving…' : 'Save 保存') + '</button><button class="mb" id="e_close">Close 关闭</button></div><div class="small" style="margin-top:8px">The parent is notified by WhatsApp if it is switched on. 如已开通，系统会用 WhatsApp 通知家长。</div></div></div>';
   mdl().innerHTML = h;
@@ -131,7 +132,17 @@ function openEdit(d) {
   drawEdit();
   fetch(SUBMIT_URL + '?action=booked&x=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { BK = j; if (EDIT) drawEdit(); }).catch(function () {});
 }
-var EERR = { taken: 'That time is full. 这个时段已满。', notfound: 'Booking not found. 找不到这个预约。', closed: 'That time is closed. 该时段已关闭。', auth: 'Wrong password. 密码错误。' };
+function normRange(t) {   // 4.00pm-5.00pm / 4pm - 5pm / 4:00-5:00pm  ->  4:00pm–5:00pm (or null)
+  var m = String(t || '').toLowerCase().replace(/\s+/g, '').replace(/[.：:]/g, ':').match(/^(\d{1,2})(?::?(\d{2}))?(am|pm)?[-–—to~至]+(\d{1,2})(?::?(\d{2}))?(am|pm)$/);
+  if (!m) return null;
+  var h1 = +m[1], n1 = m[2] || '00', h2 = +m[4], n2 = m[5] || '00', ap2 = m[6], ap1 = m[3] || ap2;
+  if (h1 < 1 || h1 > 12 || h2 < 1 || h2 > 12 || +n1 > 59 || +n2 > 59) return null;
+  var a = (h1 % 12 + (ap1 === 'pm' ? 12 : 0)) * 60 + +n1, b = (h2 % 12 + (ap2 === 'pm' ? 12 : 0)) * 60 + +n2;
+  if (!m[3] && a >= b) { ap1 = ap1 === 'pm' ? 'am' : 'pm'; a = (h1 % 12 + (ap1 === 'pm' ? 12 : 0)) * 60 + +n1; }
+  if (a >= b) return null;
+  return h1 + ':' + n1 + ap1 + '–' + h2 + ':' + n2 + ap2;
+}
+var EERR = { taken: 'That time is full. 这个时段已满。', badslot: 'Time range not understood. 时间格式不对。', notfound: 'Booking not found. 找不到这个预约。', closed: 'That time is closed. 该时段已关闭。', auth: 'Wrong password. 密码错误。' };
 
 function api(body, cb) {
   if (!SUBMIT_URL) { cb({ ok: false, error: 'nourl' }); return; }
@@ -289,9 +300,12 @@ document.addEventListener('click', function (e) {
   }
   if (el.id === 'e_close') { EDIT = null; mdl().innerHTML = ''; return; }
   if (el.id === 'e_save') {
-    if (!EDIT.date || !EDIT.slot) { EDIT.err = 'Please choose a date and time. 请选择日期和时间。'; drawEdit(); return; }
+    var cu = (document.getElementById('e_custom') || {}).value || ''; EDIT.custom = cu;
+    var useSlot = EDIT.slot;
+    if (cu.trim()) { useSlot = normRange(cu); if (!useSlot) { EDIT.err = 'Time range not understood. Use e.g. 4.00pm-5.00pm. 时间格式不对，例如 4.00pm-5.00pm。'; drawEdit(); return; } }
+    if (!EDIT.date || !useSlot) { EDIT.err = 'Please choose a date and time. 请选择日期和时间。'; drawEdit(); return; }
     EDIT.busy = true; EDIT.err = ''; drawEdit();
-    api({ action: 'staff_reschedule', phone: EDIT.phone, ref: EDIT.ref, date: EDIT.date, slot: EDIT.slot, reportSlot: '', reportDate: '' }, function (j) {
+    api({ action: 'staff_reschedule', phone: EDIT.phone, ref: EDIT.ref, date: EDIT.date, slot: useSlot, reportSlot: '', reportDate: '' }, function (j) {
       if (j && j.ok) { var d = EDIT.date; EDIT = null; mdl().innerHTML = ''; S.sel = d; var p = d.split('-'); S.month = [+p[0], +p[1]]; load(); }
       else { EDIT.busy = false; EDIT.err = !j ? 'Could not connect. 无法连接。' : (EERR[j.error] || ('Error: ' + j.error)); drawEdit(); }
     });
@@ -317,6 +331,7 @@ document.addEventListener('click', function (e) {
   if (el.id === 'print') { window.print(); return; }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'tf') { S.tf = e.target.value; render(); } if (EDIT && e.target.id === 'e_date') { EDIT.date = e.target.value; EDIT.slot = ''; EDIT.err = ''; drawEdit(); } if (EDIT && e.target.id === 'e_slot') { EDIT.slot = e.target.value; } });
+document.addEventListener('input', function (e) { if (EDIT && e.target.id === 'e_custom') EDIT.custom = e.target.value; });
 document.addEventListener('input', function (e) {
   if (e.target.id === 'q') { S.q = e.target.value; if (S.q) S.view = 'cal'; var pos = e.target.selectionStart; render(); var q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
 });
