@@ -96,6 +96,7 @@ function win(svc, l) { var m = String(l).match(/(\d+):(\d+)\s*(am|pm)\s*[–-]\s
     if (k <= '2026-12-24') DEF.BT[k] = w === 0 ? HOURLY.slice(2) : w === 6 ? HOURLY.slice(0, 1) : w === 5 ? HOURLY.slice(0, 8) : HOURLY;
   }
   var seen = {}; for (var w2 in TR) TR[w2].forEach(function (l) { seen[l] = 1; });
+  ['7:30pm–9:00pm', '8:00pm–9:30pm'].forEach(function (l) { seen[l] = 1; });   // extra evening times teachers can open on any day
   BASE.TC = Object.keys(seen).sort(function (a, b) { return mn(a) - mn(b); }); BASE.TCBT = BASE.TC.slice();
 })();
 var ROWS = { TCBT: [], TC: [], BT: [] };

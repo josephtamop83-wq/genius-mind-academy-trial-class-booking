@@ -101,7 +101,7 @@ var TRS = { 0: ['10:15am–11:45am', '1:30pm–3:00pm', '3:30pm–5:00pm'], 1: E
 var HRS = (function () { var a = []; for (var h = 10; h < 22; h++) { var m = h < 12 ? 'am' : 'pm', x = h % 12 || 12; a.push(x + ':00' + m + '–' + x + ':45' + m); } return a; })();
 var BK = null, EDIT = null;
 function slotList(svc, date) {
-  var w = new Date(date + 'T00:00:00').getDay(), base = svc === 'BT' ? HRS.slice() : (TRS[w] || []).slice(), seen = {};
+  var w = new Date(date + 'T00:00:00').getDay(), base = svc === 'BT' ? HRS.slice() : (TRS[w] || []).concat(['7:30pm–9:00pm', '8:00pm–9:30pm']), seen = {};
   base.forEach(function (l) { seen[l] = 1; });
   var av = BK && BK.avail && BK.avail[svc] && BK.avail[svc][date] || {};
   Object.keys(av).forEach(function (l) { if (!seen[l]) { seen[l] = 1; base.push(l); } });
