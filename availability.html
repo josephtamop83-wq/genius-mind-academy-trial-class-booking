@@ -255,7 +255,7 @@ function toggleDay(svc, k) {
 }
 function rowsToSave() {
   var rows = [];
-  T3.forEach(function (svc) { DAYS.forEach(function (dy) { ROWS[svc].forEach(function (l) { var c = capOf(svc, dy.k, l); if (c > 0) rows.push([svc, dy.k, l, c]); }); }); });
+  T3.forEach(function (svc) { DAYS.forEach(function (dy) { ROWS[svc].forEach(function (l) { var c = capOf(svc, dy.k, l), bb = S.booked[svc][key(dy.k, l)] || 0; if (c <= 0 && bb > 0) c = svc === 'BT' ? 1 : Math.max(1, bb); if (c > 0) rows.push([svc, dy.k, l, c]); }); }); });   // a time that already has a booking always stays open, even a one-off time keyed in by a teacher
   S.extra.forEach(function (r) { rows.push(r); });
   return rows;
 }
